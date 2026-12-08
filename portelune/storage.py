@@ -80,11 +80,24 @@ class Storage:
         try:
             table.update_item(
                 Key={"case_id": case_id},
-                ConditionExpression="owner = :owner AND attribute_not_exists(decided_at)",
-                UpdateExpression=(
-                    "SET decision = :decision, decided_at = :now, "
-                    "purge_at = :purge_at, purge_partition = :queue REMOVE token_hash"
+                ConditionExpression=(
+                    "#owner = :owner AND attribute_not_exists(#decided_at)"
                 ),
+                UpdateExpression=(
+                    "SET #decision = :decision, "
+                    "#decided_at = :now, "
+                    "#purge_at = :purge_at, "
+                    "#purge_partition = :queue "
+                    "REMOVE #token_hash"
+                ),
+                ExpressionAttributeNames={
+                    "#owner": "owner",
+                    "#decision": "decision",
+                    "#decided_at": "decided_at",
+                    "#purge_at": "purge_at",
+                    "#purge_partition": "purge_partition",
+                    "#token_hash": "token_hash",
+                },
                 ExpressionAttributeValues={
                     ":owner": owner,
                     ":decision": decision,

@@ -18,9 +18,10 @@ locals {
     { Effect = "Allow", Action = ["ecs:ListTasks", "ecs:DescribeTasks"], Resource = "*", Condition = { ArnEquals = { "ecs:cluster" = aws_ecs_cluster.app.arn } } },
     { Effect = "Allow", Action = "ecs:DescribeClusters", Resource = aws_ecs_cluster.app.arn },
     { Effect = "Allow", Action = "ecs:ListTagsForResource", Resource = [local.service_arn, local.express_task_arn, local.purge_task_arn] },
-    { Effect = "Allow", Action = ["cognito-idp:DescribeUserPool", "cognito-idp:GetUserPoolMfaConfig", "cognito-idp:DescribeUserPoolClient", "cognito-idp:DescribeManagedLoginBranding", "cognito-idp:DescribeManagedLoginBrandingByClient", "cognito-idp:ListTagsForResource"], Resource = local.cognito_pool },
+    { Effect = "Allow", Action = ["cognito-idp:DescribeUserPool", "cognito-idp:GetUserPoolMfaConfig", "cognito-idp:DescribeUserPoolClient", "cognito-idp:ListUserPoolClients", "cognito-idp:DescribeManagedLoginBranding", "cognito-idp:DescribeManagedLoginBrandingByClient", "cognito-idp:ListTagsForResource"], Resource = local.cognito_pool },
     { Effect = "Allow", Action = "cognito-idp:DescribeUserPoolDomain", Resource = "*" },
     { Effect = "Allow", Action = ["ssm:GetParameter", "ssm:ListTagsForResource"], Resource = local.auth_arn },
+    { Effect = "Allow", Action = "ssm:DescribeParameters", Resource = "*" },
   ]
 }
 
