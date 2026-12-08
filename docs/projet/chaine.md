@@ -41,10 +41,13 @@ flowchart LR
 
 | Résultat vérifié | Contrôle | Traitement | Trace |
 |---|---|---|---|
+| PR ouverte et bloquée en attente de revue indépendante | E1 | Aucun bypass et environnement production réservé à main | [PR #1](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-1/pull/1) |
 | Verrou applicatif analysé, 30 dépendances et 0 CVE critique | E4 | Analyse positive locale | [Commande CI](../../.github/ci/scan.sh) |
 | Image Debian 12 refusée sur CVE-2025-7458 et CVE-2023-45853. Image Debian 13 analysée sans CVE critique et SBOM généré | E4 | Remplacement de la base sans dérogation | [Dockerfile](../../Dockerfile) |
 | Verrou Django de test refusé, dont CVE-2020-7471 | E4 | Fixture isolée et jamais installée | [Workflow de preuves](../../.github/workflows/proofs.yml) |
 | Plan Terraform initial conforme accepté, désactivation de block_public_policy refusée sur un second plan réel | E5 | Aucun apply sur le plan de test | [Politique et tests](../../tests/test_plan.py) |
+| Retrait de TLS sur un bucket de test vide et privé à 13 h 24 min 03 UTC le 8 décembre. Config a enregistré NON_COMPLIANT à 13 h 26 min 16 UTC | E5 | Politique TLS rétablie. Config a enregistré COMPLIANT à 13 h 32 min 53 UTC. CloudTrail attribue la modification à l’identité CLI | [Événement CloudTrail](https://eu-west-3.console.aws.amazon.com/cloudtrail/home?region=eu-west-3#/events/b04ff28e-441f-4504-8e64-3d0b55764891) |
+| Exercice E4 accepté par SNS à 13 h 32 min 43 UTC le 8 décembre | E4 | Identifiant SNS 7be8790d-279d-551e-9c85-1a9f2ea1148b. Réception à relever auprès des destinataires | [Topic Portelune](https://eu-west-3.console.aws.amazon.com/sns/v3/home?region=eu-west-3#/topic/arn:aws:sns:eu-west-3:044854093149:portelune-alerts) |
 | Dépôt sans compte, lien expiré, refus entre agents, décision J+30 et reprise après suppression partielle | E6 et rétention | Cas couverts par la suite locale | [Tests du coffre](../../tests/test_coffre.py) |
 
 La révision vérifiée, le manifeste, le fichier CycloneDX et la preuve des tâches sont attachés au [run de livraison](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-1/actions/workflows/release.yml). Les validations humaines, la réception SNS, le premier digest vérifié, les résultats du contrôle de dérive et la durée du parcours complet sont renseignés après observation.
@@ -57,5 +60,7 @@ La révision vérifiée, le manifeste, le fichier CycloneDX et la preuve des tâ
 4. Capturer l’heure de vérification ECS du digest corrigé et calculer la durée depuis la publication. Conserver l’avis, le finding et les liens PR/run. Si le service ne peut plus être livré dans le délai, escalader au responsable et documenter la réduction du risque.
 
 ## Démo préparée
+
+Le [support PDF](support-soutenance.pdf) tient dans les cinq minutes de présentation. La [vidéo de secours](demo-secours.mp4) montre en 1 min 12 le parcours local avec deux identités simulées, la pièce fictive et les refus Terraform et Trivy.
 
 Le scénario de 3 minutes utilise un PDF fictif. L’agent A crée le dossier, un navigateur candidat dépose le PDF, puis l’agent A consulte la pièce. L’agent B reçoit un refus sur ce dossier. Le contrôle présenté part du run déjà exécuté, de son digest ou de l’alerte reçue. Le plan dangereux et la CVE critique restent disponibles en secours. Pour les questions, utiliser les cinq décisions et les résultats ci-dessus.

@@ -1,5 +1,7 @@
 # Décisions
 
+[Commit d’implémentation](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-1/commit/f9423ee65d423b04fbb8870b18119d7a02a01a8f) · [PR #1](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-1/pull/1)
+
 ## 1. Ce qui bloque la mise en production · E1 et E4
 
 - **Contexte.** L’équipe livre plusieurs fois par semaine, avec un prestataire qui contribue au code. Une CVE critique doit être corrigée en 72 h, week-end compris.

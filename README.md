@@ -4,6 +4,7 @@ Prototype ST2DSO · FastAPI, Cognito, DynamoDB, S3 et ECS Express en eu-west-3. 
 
 - [Énoncé](enonces/Projet%20-%20Cha%C3%AEne%20DevSecOps.pdf)
 - [Menaces](docs/projet/menaces.md) · [Chaîne et preuves](docs/projet/chaine.md) · [Décisions](docs/projet/decisions.md)
+- [Support de soutenance](docs/projet/support-soutenance.pdf) · [Vidéo de secours](docs/projet/demo-secours.mp4)
 - [Exploitation et préparation de la démonstration](docs/projet/exploitation.md)
 
 ## Vérifier une contribution
