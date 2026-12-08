@@ -9,13 +9,13 @@ locals {
   ci_read = [
     { Effect = "Allow", Action = "s3:ListBucket", Resource = local.bucket_arn, Condition = { StringLike = { "s3:prefix" = ["production/*", "env:/"] } } },
     { Effect = "Allow", Action = "s3:GetObject", Resource = [local.state_object, local.release] },
-    { Effect = "Allow", Action = ["s3:GetBucket*", "s3:GetEncryptionConfiguration", "s3:ListBucket"], Resource = local.doc_arn },
+    { Effect = "Allow", Action = ["s3:GetBucket*", "s3:GetAccelerateConfiguration", "s3:GetEncryptionConfiguration", "s3:GetLifecycleConfiguration", "s3:GetReplicationConfiguration", "s3:ListBucket"], Resource = local.doc_arn },
     { Effect = "Allow", Action = ["dynamodb:DescribeTable", "dynamodb:DescribeContinuousBackups", "dynamodb:DescribeTimeToLive", "dynamodb:ListTagsOfResource"], Resource = local.table_arn },
     { Effect = "Allow", Action = ["ecs:DescribeExpressGatewayService", "ecs:DescribeServices"], Resource = local.service_arn },
     { Effect = "Allow", Action = ["ecs:DescribeTaskDefinition", "ecs:DescribeServiceDeployments", "ecs:ListServiceDeployments"], Resource = "*" },
     { Effect = "Allow", Action = ["ecs:ListTasks", "ecs:DescribeTasks"], Resource = "*", Condition = { ArnEquals = { "ecs:cluster" = aws_ecs_cluster.app.arn } } },
     { Effect = "Allow", Action = "ecs:ListTagsForResource", Resource = [local.service_arn, "${local.ecs_arn}:task-definition/portelune-purge:*"] },
-    { Effect = "Allow", Action = ["cognito-idp:DescribeUserPool", "cognito-idp:DescribeUserPoolClient", "cognito-idp:DescribeManagedLoginBrandingByClient", "cognito-idp:ListTagsForResource"], Resource = local.cognito_pool },
+    { Effect = "Allow", Action = ["cognito-idp:DescribeUserPool", "cognito-idp:GetUserPoolMfaConfig", "cognito-idp:DescribeUserPoolClient", "cognito-idp:DescribeManagedLoginBrandingByClient", "cognito-idp:ListTagsForResource"], Resource = local.cognito_pool },
     { Effect = "Allow", Action = "cognito-idp:DescribeUserPoolDomain", Resource = "*" },
     { Effect = "Allow", Action = ["ssm:GetParameter", "ssm:ListTagsForResource"], Resource = local.auth_arn },
   ]
