@@ -151,13 +151,42 @@ def get_case(case_id: str, request: Request, agent: Agent, repo: Repo):
 
 
 @app.post("/api/cases/{case_id}/decision", dependencies=Write)
-def decide(
-    case_id: str, decision: Decision, request: Request, agent: Agent, repo: Repo
-):
-    owned_case(repo, case_id, agent, request, "decision")
-    if not repo.decide(case_id, agent, decision.decision, int(time.time())):
-        raise HTTPException(409, "La décision est déjà enregistrée")
-    return case_view(repo.get(case_id))
+def decide(self, case_id, owner, decision, now):
+    table = self.table()
+    try:
+        table.update_item(
+            Key={"case_id": case_id},
+            ConditionExpression=(
+                "#owner = :owner "
+                "AND attribute_not_exists(#decided_at)"
+            ),
+            UpdateExpression=(
+                "SET #decision = :decision, "
+                "#decided_at = :now, "
+                "#purge_at = :purge_at, "
+                "#purge_partition = :queue "
+                "REMOVE #token_hash"
+            ),
+            ExpressionAttributeNames={
+                "#owner": "owner",
+                "#decision": "decision",
+                "#decided_at": "decided_at",
+                "#purge_at": "purge_at",
+                "#purge_partition": "purge_partition",
+                "#token_hash": "token_hash",
+            },
+            ExpressionAttributeValues={
+                ":owner": owner,
+                ":decision": decision,
+                ":now": now,
+                ":purge_at": now + 30 * 24 * 3600,
+                ":queue": "pending",
+            },
+        )
+    except table.meta.client.exceptions.ConditionalCheckFailedException:
+        return False
+    return True
+
 
 
 @app.get("/api/cases/{case_id}/documents/{document_id}")
