@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="760" viewBox="0 0 1240 760" role="img" aria-labelledby="titre desc">
+  <title id="titre">Portelune, architecture de production</title>
+  <desc id="desc">Rôles OIDC séparés pour GitHub Actions. ECS Express utilise Cognito, DynamoDB, S3 privé et Secrets Manager. Les signaux de sécurité sont envoyés à deux référents via SNS.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M0 0L8 4L0 8Z" fill="#326253"/>
+    </marker>
+    <style>
+      .box{fill:#fff;stroke:#b5c6b8;stroke-width:1.5}
+      .cloud{fill:#e2eee3;stroke:#a8bca9;stroke-width:1.5}
+      .line{fill:none;stroke:#326253;stroke-width:2;marker-end:url(#arrow)}
+      .aux{fill:none;stroke:#326253;stroke-width:2;stroke-dasharray:6 5;marker-end:url(#arrow)}
+      text{font-family:Arial,sans-serif;fill:#162f2b}
+      .headline{font-size:38px;font-weight:bold}
+      .name{font-size:18px;font-weight:bold}
+      .note{font-size:14px;fill:#3d5d50}
+      .tag{font-size:13px;font-weight:bold;fill:#144e3c}
+    </style>
+  </defs>
+  <rect width="1240" height="760" fill="#f3f6eb"/>
+  <text x="44" y="58" class="headline">Architecture Portelune</text>
+  <text x="46" y="86" class="note">Flux de livraison, d’accès et d’alerte · AWS Paris, eu-west-3</text>
+  <rect x="304" y="113" width="898" height="603" rx="18" class="cloud"/>
+  <text x="328" y="145" class="name">Compte AWS · eu-west-3</text>
+
+  <rect x="42" y="172" width="225" height="123" rx="12" class="box"/>
+  <text x="60" y="199" class="name">GitHub Actions</text>
+  <text x="60" y="225" class="note">PR et revue indépendante</text>
+  <text x="60" y="248" class="note">Production approuvée</text>
+  <text x="60" y="271" class="note">3 sessions temporaires OIDC</text>
+
+  <rect x="42" y="376" width="225" height="112" rx="12" class="box"/>
+  <text x="60" y="404" class="name">Agents et candidats</text>
+  <text x="60" y="429" class="note">Agent invité · session sécurisée</text>
+  <text x="60" y="451" class="note">Candidat · lien de dépôt</text>
+  <text x="60" y="472" class="note">Pièces fictives</text>
+
+  <rect x="328" y="172" width="237" height="123" rx="12" class="box"/>
+  <text x="346" y="199" class="name">Rôles IAM du pipeline</text>
+  <text x="346" y="225" class="note">Publication → ECR</text>
+  <text x="346" y="248" class="note">Déploiement → Terraform + ECS</text>
+  <text x="346" y="271" class="note">Audit → lecture seule</text>
+  <path d="M267 232H327" class="line"/>
+  <text x="271" y="224" class="tag">OIDC</text>
+
+  <rect x="610" y="172" width="246" height="107" rx="12" class="box"/>
+  <text x="627" y="199" class="name">ECR · Amazon Inspector</text>
+  <text x="627" y="225" class="note">Tags immuables, scan continu</text>
+  <text x="627" y="250" class="note">Image publiée par digest</text>
+  <path d="M565 224H609" class="line"/>
+
+  <rect x="907" y="172" width="262" height="107" rx="12" class="box"/>
+  <text x="924" y="199" class="name">Backend Terraform S3</text>
+  <text x="924" y="225" class="note">State versionné, chiffré, verrou S3</text>
+  <text x="924" y="250" class="note">Révision et digest vérifiés</text>
+  <path d="M522 172V157H1038V171" class="aux"/>
+
+  <rect x="328" y="376" width="237" height="112" rx="12" class="box"/>
+  <text x="346" y="404" class="name">ECS Express · Fargate</text>
+  <text x="346" y="429" class="note">HTTPS via ALB · FastAPI</text>
+  <text x="346" y="451" class="note">Rôle de tâche pour S3 et DynamoDB</text>
+  <text x="346" y="472" class="note">Rôle d’exécution pour le secret</text>
+  <path d="M267 430H327" class="line"/>
+  <text x="270" y="421" class="tag">HTTPS</text>
+  <path d="M445 295V375" class="line"/>
+  <text x="457" y="332" class="tag">Apply</text>
+  <path d="M708 279V309H509V375" class="line"/>
+  <text x="599" y="302" class="tag">Digest</text>
+
+  <rect x="610" y="333" width="246" height="155" rx="12" class="box"/>
+  <text x="627" y="361" class="name">Cognito et Secrets Manager</text>
+  <text x="627" y="388" class="note">Code OAuth + PKCE, MFA</text>
+  <text x="627" y="413" class="note">Clé de session chiffrée par KMS</text>
+  <text x="627" y="438" class="note">Paramètres OAuth publics dans SSM</text>
+  <path d="M565 415H609" class="line"/>
+
+  <rect x="907" y="333" width="262" height="155" rx="12" class="box"/>
+  <text x="924" y="361" class="name">S3 privé et DynamoDB</text>
+  <text x="924" y="388" class="note">Pièces chiffrées, dossier et échéance</text>
+  <text x="924" y="413" class="note">Dépôt isolé par jeton et dossier</text>
+  <text x="924" y="438" class="note">Lecture limitée à l’agent assigné</text>
+  <path d="M545 488V505H1038V489" class="line"/>
+
+  <rect x="328" y="557" width="237" height="113" rx="12" class="box"/>
+  <text x="346" y="585" class="name">CloudWatch</text>
+  <text x="346" y="612" class="note">Refus de lecture journalisé</text>
+  <text x="346" y="637" class="note">Métrique et alarme SNS</text>
+  <path d="M444 488V556" class="line"/>
+
+  <rect x="610" y="557" width="246" height="113" rx="12" class="box"/>
+  <text x="627" y="585" class="name">Config · CSPM · CloudTrail</text>
+  <text x="627" y="612" class="note">Dérive, conformité et attribution</text>
+  <text x="627" y="637" class="note">EventBridge et SNS · deux e-mails</text>
+  <path d="M565 619H609" class="line"/>
+  <path d="M856 214H881V548H732V556" class="aux"/>
+
+  <rect x="907" y="557" width="262" height="113" rx="12" class="box"/>
+  <text x="924" y="585" class="name">Scheduler · tâche de purge</text>
+  <text x="924" y="612" class="note">Fargate et rôle de purge dédié</text>
+  <text x="924" y="637" class="note">Efface les pièces à J+30, réessaie</text>
+  <path d="M1040 557V489" class="line"/>
+  <text x="46" y="732" class="note">Traits pointillés · flux de contrôle · Les données personnelles réelles sont hors périmètre.</text>
+</svg>

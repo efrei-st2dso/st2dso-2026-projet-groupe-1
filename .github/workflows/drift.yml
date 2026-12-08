@@ -1,0 +1,71 @@
+name: Dérive Portelune
+
+on:
+  schedule:
+    - cron: '27 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portelune-production
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: audit
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      STATE_BUCKET: ${{ vars.PORTELUNE_STATE_BUCKET }}
+      TF_IN_AUTOMATION: true
+      AWS_PAGER: ''
+    steps:
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
+        with:
+          aws-region: eu-west-3
+          role-to-assume: arn:aws:iam::${{ vars.PORTELUNE_AWS_ACCOUNT }}:role/portelune-ci-audit
+          role-session-name: audit-${{ github.run_id }}-${{ github.run_attempt }}
+      - id: deployed
+        run: |
+          aws s3 cp "s3://$STATE_BUCKET/production/release.json" "$RUNNER_TEMP/release.json" --only-show-errors
+          sha=$(jq -er '.git_sha | select(test("^[a-f0-9]{40}$"))' "$RUNNER_TEMP/release.json")
+          printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ steps.deployed.outputs.sha }}
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - name: Planifier depuis la révision déployée
+        run: |
+          stack=infra/production
+          export TF_VAR_image=$(jq -er .image "$RUNNER_TEMP/release.json")
+          export TF_VAR_subnet_ids=$(jq -ce .terraform_inputs.subnet_ids "$RUNNER_TEMP/release.json")
+          export TF_VAR_session_secret_arn=$(jq -er .terraform_inputs.session_secret_arn "$RUNNER_TEMP/release.json")
+          terraform -chdir="$stack" init -input=false -lockfile=readonly -backend-config="bucket=$STATE_BUCKET"
+          rc=0
+          terraform -chdir="$stack" plan -input=false -lock=false -detailed-exitcode -out="$RUNNER_TEMP/drift.tfplan" > "$RUNNER_TEMP/drift.log" || rc=$?
+          if [[ "$rc" == 1 ]]; then
+            cat "$RUNNER_TEMP/drift.log"
+            exit 1
+          fi
+          {
+            printf '### Audit de dérive · %s\n\n' "$(date -u +%FT%TZ)"
+            printf 'Commit et digest déployés · `%s` · `%s`\n\n' "$(jq -er .git_sha "$RUNNER_TEMP/release.json")" "$(jq -er .image_digest "$RUNNER_TEMP/release.json")"
+            if [[ "$rc" == 0 ]]; then
+              printf 'Aucune dérive à corriger.\n'
+            else
+              printf 'Dérive détectée.\n\n'
+              terraform -chdir="$stack" show -json "$RUNNER_TEMP/drift.tfplan" |
+                jq -r '.resource_changes[] | select(.change.actions != ["no-op"]) | "- `\(.address)` · \(.change.actions | join("+"))"'
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$rc"

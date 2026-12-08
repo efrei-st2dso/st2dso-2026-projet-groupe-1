@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coffre Portelune</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header><span>Portelune</span><a id="login" href="/auth/login" hidden>Connexion agent</a><button type="button" id="logout" hidden>Déconnexion</button></header>
+  <main>
+    <p class="label">Gestion locative</p>
+    <h1 id="title">Coffre de documents</h1>
+    <p id="intro">Utilisez le lien transmis par votre agent pour déposer vos pièces de test.</p>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="agent" hidden>
+      <button type="button" id="create">Créer un dossier</button>
+      <div id="invite" hidden>
+        <label for="link">Lien de dépôt valable 7 jours</label>
+        <input id="link" readonly>
+        <button type="button" id="copy">Copier</button>
+      </div>
+      <h2>Mes dossiers</h2>
+      <div id="cases"></div>
+      <div id="details" hidden></div>
+    </section>
+    <form id="deposit" hidden>
+      <label for="files">Pièces PDF (5 Mo par fichier)</label>
+      <input type="file" id="files" accept="application/pdf,.pdf" multiple required>
+      <button type="submit">Déposer les pièces</button>
+    </form>
+  </main>
+</body>
+</html>
