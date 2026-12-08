@@ -21,6 +21,7 @@ locals {
     { Effect = "Allow", Action = ["cognito-idp:DescribeUserPool", "cognito-idp:GetUserPoolMfaConfig", "cognito-idp:DescribeUserPoolClient", "cognito-idp:DescribeManagedLoginBranding", "cognito-idp:DescribeManagedLoginBrandingByClient", "cognito-idp:ListTagsForResource"], Resource = local.cognito_pool },
     { Effect = "Allow", Action = "cognito-idp:DescribeUserPoolDomain", Resource = "*" },
     { Effect = "Allow", Action = ["ssm:GetParameter", "ssm:ListTagsForResource"], Resource = local.auth_arn },
+    { Effect = "Allow", Action = "ssm:DescribeParameters", Resource = "*" },
   ]
 }
 
