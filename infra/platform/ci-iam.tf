@@ -1,21 +1,24 @@
 locals {
-  bucket_arn   = "arn:aws:s3:::${var.state_bucket}"
-  doc_arn      = "arn:aws:s3:::${local.documents}"
-  state_object = "${local.bucket_arn}/production/terraform.tfstate"
-  release      = "${local.bucket_arn}/production/release.json"
-  lock         = "${local.state_object}.tflock"
-  service_arn  = "${local.ecs_arn}:service/portelune/portelune"
-  cognito_pool = "arn:aws:cognito-idp:${local.region}:${local.account}:userpool/*"
+  bucket_arn       = "arn:aws:s3:::${var.state_bucket}"
+  doc_arn          = "arn:aws:s3:::${local.documents}"
+  state_object     = "${local.bucket_arn}/production/terraform.tfstate"
+  release          = "${local.bucket_arn}/production/release.json"
+  lock             = "${local.state_object}.tflock"
+  service_arn      = "${local.ecs_arn}:service/portelune/portelune"
+  express_task_arn = "${local.ecs_arn}:task-definition/portelune-portelune:*"
+  purge_task_arn   = "${local.ecs_arn}:task-definition/portelune-purge:*"
+  cognito_pool     = "arn:aws:cognito-idp:${local.region}:${local.account}:userpool/*"
   ci_read = [
     { Effect = "Allow", Action = "s3:ListBucket", Resource = local.bucket_arn, Condition = { StringLike = { "s3:prefix" = ["production/*", "env:/"] } } },
     { Effect = "Allow", Action = "s3:GetObject", Resource = [local.state_object, local.release] },
-    { Effect = "Allow", Action = ["s3:GetBucket*", "s3:GetEncryptionConfiguration", "s3:ListBucket"], Resource = local.doc_arn },
+    { Effect = "Allow", Action = ["s3:GetBucket*", "s3:GetAccelerateConfiguration", "s3:GetEncryptionConfiguration", "s3:GetLifecycleConfiguration", "s3:GetReplicationConfiguration", "s3:ListBucket"], Resource = local.doc_arn },
     { Effect = "Allow", Action = ["dynamodb:DescribeTable", "dynamodb:DescribeContinuousBackups", "dynamodb:DescribeTimeToLive", "dynamodb:ListTagsOfResource"], Resource = local.table_arn },
     { Effect = "Allow", Action = ["ecs:DescribeExpressGatewayService", "ecs:DescribeServices"], Resource = local.service_arn },
     { Effect = "Allow", Action = ["ecs:DescribeTaskDefinition", "ecs:DescribeServiceDeployments", "ecs:ListServiceDeployments"], Resource = "*" },
     { Effect = "Allow", Action = ["ecs:ListTasks", "ecs:DescribeTasks"], Resource = "*", Condition = { ArnEquals = { "ecs:cluster" = aws_ecs_cluster.app.arn } } },
-    { Effect = "Allow", Action = "ecs:ListTagsForResource", Resource = [local.service_arn, "${local.ecs_arn}:task-definition/portelune-purge:*"] },
-    { Effect = "Allow", Action = ["cognito-idp:DescribeUserPool", "cognito-idp:DescribeUserPoolClient", "cognito-idp:DescribeManagedLoginBrandingByClient", "cognito-idp:ListTagsForResource"], Resource = local.cognito_pool },
+    { Effect = "Allow", Action = "ecs:DescribeClusters", Resource = aws_ecs_cluster.app.arn },
+    { Effect = "Allow", Action = "ecs:ListTagsForResource", Resource = [local.service_arn, local.express_task_arn, local.purge_task_arn] },
+    { Effect = "Allow", Action = ["cognito-idp:DescribeUserPool", "cognito-idp:GetUserPoolMfaConfig", "cognito-idp:DescribeUserPoolClient", "cognito-idp:DescribeManagedLoginBranding", "cognito-idp:DescribeManagedLoginBrandingByClient", "cognito-idp:ListTagsForResource"], Resource = local.cognito_pool },
     { Effect = "Allow", Action = "cognito-idp:DescribeUserPoolDomain", Resource = "*" },
     { Effect = "Allow", Action = ["ssm:GetParameter", "ssm:ListTagsForResource"], Resource = local.auth_arn },
   ]
@@ -53,11 +56,12 @@ resource "aws_iam_role_policy" "deploy" {
       { Effect = "Allow", Action = ["s3:CreateBucket", "s3:PutBucketTagging", "s3:PutBucketPublicAccessBlock", "s3:PutEncryptionConfiguration", "s3:PutBucketOwnershipControls", "s3:PutBucketPolicy"], Resource = local.doc_arn },
       { Effect = "Allow", Action = ["dynamodb:CreateTable", "dynamodb:UpdateTable", "dynamodb:UpdateContinuousBackups", "dynamodb:TagResource", "dynamodb:UntagResource"], Resource = local.table_arn },
       { Effect = "Allow", Action = ["ecs:CreateExpressGatewayService", "ecs:UpdateExpressGatewayService"], Resource = local.service_arn },
-      { Effect = "Allow", Action = "ecs:RegisterTaskDefinition", Resource = "*", Condition = { StringEquals = { "aws:RequestTag/Project" = "Portelune" } } },
+      { Effect = "Allow", Action = "ecs:RegisterTaskDefinition", Resource = local.express_task_arn },
+      { Effect = "Allow", Action = "ecs:RegisterTaskDefinition", Resource = local.purge_task_arn, Condition = { StringEquals = { "aws:RequestTag/Project" = "Portelune" } } },
       { Effect = "Allow", Action = "ecs:DeregisterTaskDefinition", Resource = "*" },
-      { Effect = "Allow", Action = ["ecs:TagResource", "ecs:UntagResource"], Resource = [local.service_arn, "${local.ecs_arn}:task-definition/portelune-purge:*"] },
+      { Effect = "Allow", Action = ["ecs:TagResource", "ecs:UntagResource"], Resource = [local.service_arn, local.express_task_arn, local.purge_task_arn] },
       { Effect = "Allow", Action = "iam:PassRole", Resource = values(aws_iam_role.tasks)[*].arn, Condition = { StringEquals = { "iam:PassedToService" = "ecs-tasks.amazonaws.com" } } },
-      { Effect = "Allow", Action = "iam:PassRole", Resource = aws_iam_role.express.arn, Condition = { StringEquals = { "iam:PassedToService" = "ecs.amazonaws.com" } } },
+      { Effect = "Allow", Action = "iam:PassRole", Resource = [aws_iam_role.express.arn, aws_iam_role.tasks["execution"].arn, aws_iam_role.tasks["app"].arn], Condition = { StringEquals = { "iam:PassedToService" = "ecs.amazonaws.com" } } },
       { Effect = "Allow", Action = "cognito-idp:CreateUserPool", Resource = "*" },
       { Effect = "Allow", Action = ["cognito-idp:CreateUserPoolDomain", "cognito-idp:CreateUserPoolClient", "cognito-idp:UpdateUserPool", "cognito-idp:UpdateUserPoolClient", "cognito-idp:CreateManagedLoginBranding", "cognito-idp:UpdateManagedLoginBranding", "cognito-idp:TagResource", "cognito-idp:UntagResource", "cognito-idp:SetUserPoolMfaConfig"], Resource = local.cognito_pool },
       { Effect = "Allow", Action = ["ssm:PutParameter", "ssm:AddTagsToResource", "ssm:RemoveTagsFromResource"], Resource = local.auth_arn },
