@@ -73,6 +73,12 @@ jobs:
                 jq -r '.resource_changes[] | select(.change.actions != ["no-op"]) | "- `\(.address)` · \(.change.actions | join("+"))"'
             fi
           } | tee -a "$GITHUB_STEP_SUMMARY"
+          # On drift, show what differs attribute by attribute (sensitive values stay masked by Terraform).
+          if [[ "$rc" == 2 ]]; then
+            echo "::group::Détail de la dérive"
+            terraform -chdir="$stack" show -no-color "$RUNNER_TEMP/drift.tfplan"
+            echo "::endgroup::"
+          fi
           exit "$rc"
       - name: Prévenir l’équipe sur Slack
         if: failure()
@@ -82,7 +88,7 @@ jobs:
         run: |
           bash .github/ci/notify-slack.sh ":rotating_light: Dérive ou échec de l’audit Portelune · <$RUN_URL|voir le run>"
       - name: Tester la notification Slack
-        if: inputs.notify_test
+        if: always() && inputs.notify_test
         continue-on-error: true
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
