@@ -50,7 +50,7 @@ flowchart LR
 | Exercice E4 accepté par SNS à 13 h 32 min 43 UTC le 8 décembre | E4 | Identifiant SNS 7be8790d-279d-551e-9c85-1a9f2ea1148b. Réception à relever auprès des destinataires | [Topic Portelune](https://eu-west-3.console.aws.amazon.com/sns/v3/home?region=eu-west-3#/topic/arn:aws:sns:eu-west-3:044854093149:portelune-alerts) |
 | Dépôt sans compte, lien expiré, refus entre agents, décision J+30 et reprise après suppression partielle | E6 et rétention | Cas couverts par la suite locale | [Tests du coffre](../../tests/test_coffre.py) |
 
-La révision vérifiée, le manifeste, le fichier CycloneDX et la preuve des tâches sont attachés au [run de livraison](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-1/actions/workflows/release.yml). Les validations humaines, la réception SNS, le premier digest vérifié, les résultats du contrôle de dérive et la durée du parcours complet sont renseignés après observation.
+L’image porte ses labels OCI de source, de révision Git et de run GitHub Actions. Le SBOM CycloneDX est attaché au digest publié comme artefact OCI 1.1 dans ECR et son digest est conservé dans le manifeste. La révision vérifiée, le manifeste, le fichier CycloneDX et la preuve des tâches sont attachés au [run de livraison](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-1/actions/workflows/release.yml). Les validations humaines, la réception SNS, le premier digest vérifié, les résultats du contrôle de dérive et la durée du parcours complet sont renseignés après observation.
 
 ## Exercice de réponse en 72 h
 
