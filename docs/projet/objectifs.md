@@ -151,4 +151,10 @@ aws ecs list-tags-for-resource --resource-arn <taskArn>
 - [tests/test_coffre.py](../../tests/test_coffre.py) couvre le refus entre agents et l’événement journalisé, le lien expiré, la décision immuable et la reprise de purge.
 - Exercice : deux sessions d’agent, relever le `X-Request-ID` du refus, retrouver l’événement dans le groupe `/portelune/app`, puis l’horodatage SNS confirmé par les deux destinataires (procédure dans [exploitation.md](exploitation.md)).
 
+![Console CloudWatch : l’alarme portelune-cross-agent-read en état ALARM après des lectures refusées](AlarmCrossRead.png)
+
+![Courriel AWS Notifications reçu à 20 h 46 min 50 s UTC : passage de l’alarme de OK à ALARM](MailCrossRead.png)
+
+Exercice du 9 décembre 2026 sur le service en production : une lecture refusée entre agents fait passer l’alarme à `ALARM`, et le courriel part moins de deux minutes plus tard ([détail dans preuves.md](preuves.md#e6--une-attaque-sur-le-service-est-détectée-et-une-personne-est-prévenue)).
+
 **Accepté.** Les occurrences rapprochées sont regroupées pendant l’état `ALARM`. Un agent désactivé dans Cognito garde sa session locale au plus quinze minutes. L’abonnement des destinataires et leur réception se relèvent après observation.

@@ -11,7 +11,7 @@ Relevé effectué le **9 décembre 2026** sur le dépôt `efrei-st2dso/st2dso-20
 | E3 | Étiquettes des tâches en production égales au dossier de livraison | Prouvé |
 | E4 | Refus d’une CVE critique, alerte SNS | Refus prouvé · 72 h à relever |
 | E5 | Refus d’une configuration dangereuse, dérive manuelle repérée | Refus prouvé · dérive quotidienne à relever |
-| E6 | Refus entre agents journalisé | Test local prouvé · alarme réelle à relever |
+| E6 | Refus entre agents journalisé | Alarme et courriel prouvés · réception par le suppléant à relever |
 
 ## Les workflows de test
 
@@ -20,7 +20,7 @@ Relevé effectué le **9 décembre 2026** sur le dépôt `efrei-st2dso/st2dso-20
 | [Pull request](../../.github/workflows/ci.yml) · `Portelune CI` | Chaque PR | Tests, politiques Rego, Checkov, Terraform et scan du verrou passent avant fusion | [Run 48368099599](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-1/actions/runs/48368099599), réussi |
 | [Preuves Portelune](../../.github/workflows/proofs.yml) | Manuel sur `main` | Les contrôles **refusent** les entrées dangereuses : CVE critique, S3 non sûr, rôle de production depuis un mauvais contexte | [Run 48340696322](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-1/actions/runs/48340696322), 3 jobs réussis |
 | [Livraison Portelune](../../.github/workflows/release.yml) | Fusion dans `main` | Chaîne complète jusqu’aux tâches ECS étiquetées | [Run 48368678960](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-1/actions/runs/48368678960), réussi |
-| [Dérive Portelune](../../.github/workflows/drift.yml) | Chaque jour, ou manuel | Une modification hors pipeline apparaît dans le plan | **Aucun run à ce jour** |
+| [Dérive Portelune](../../.github/workflows/drift.yml) | Chaque jour, ou manuel | Une modification hors pipeline apparaît dans le plan | [Run 48405547560](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-1/actions/runs/48405547560) : le workflow tourne et **échoue** en listant 3 ressources (voir E5) |
 
 Un test de refus réussit quand le contrôle **échoue comme prévu**. C’est pourquoi `proofs.yml` vérifie le code de sortie et le contenu du rapport, pas seulement l’absence d’erreur.
 
@@ -149,7 +149,11 @@ gh workflow run proofs.yml --ref main        # job « Refus du verrou de démons
 | Le plan accepté est enregistré à chaque livraison | `Plan accepté · bucket documentaire privé, chiffré, HTTPS et ACL désactivées` dans le run 48368678960 |
 | Retrait de TLS d’un bucket de test le 8 décembre à 13 h 24 min 03 UTC : Config passe `NON_COMPLIANT` à 13 h 26 min 16 UTC (2 min 13 s), puis `COMPLIANT` après rétablissement. CloudTrail attribue la modification à l’identité CLI | [Événement CloudTrail](https://eu-west-3.console.aws.amazon.com/cloudtrail/home?region=eu-west-3#/events/b04ff28e-441f-4504-8e64-3d0b55764891) |
 
-**À relever.** Le workflow de dérive quotidienne n’a encore **aucun run**. Pour le prouver : lancer `gh workflow run drift.yml --ref main`, vérifier un run sans dérive, puis modifier une ressource à la main (par exemple une étiquette sur le bucket de test), relancer et constater que le run échoue en listant la ressource.
+**Observé le 9 décembre.** Le workflow de dérive a tourné à la demande (run 48405547560, commit `cb7da4e`) et **échoue** : il détecte un écart et le liste dans le résumé du run, ce qui prouve que la détection fonctionne. Le détail montre que Terraform veut modifier le service ECS Express (groupe de sécurité attribué par ECS, absent de la configuration), ce qui rend inconnus le client Cognito et le paramètre SSM qui en dépendent. Rejoué avec des droits d’administrateur, le même plan ne montre **aucun changement** : l’alerte vient donc du plan du rôle d’audit, pas d’une modification manuelle. Cause en cours d’analyse.
+
+![Run Dérive Portelune n° 5 en échec, lancé à la main sur main (commit cb7da4e)](e5-derive-run-echec.png)
+
+**À relever.** Un run **sans dérive** une fois la cause corrigée, puis une dérive provoquée volontairement (par exemple une étiquette ajoutée à la main sur le bucket de test) qui fait échouer le run en listant la ressource.
 
 **Rejouer**
 
@@ -170,8 +174,18 @@ gh workflow run drift.yml --ref main
 |---|---|
 | L’agent B reçoit un 404 sur la pièce de l’agent A, et exactement un événement `case_access_denied` est journalisé avec les champs `event`, `operation`, `time`, `request_id`. Le `request_id` égale l’en-tête `X-Request-ID` de la réponse | [test_coffre.py](../../tests/test_coffre.py), exécuté à chaque PR (10 tests réussis) |
 | Une alerte d’exercice a atteint le topic SNS le 8 décembre | Identifiant SNS `7be8790d-279d-551e-9c85-1a9f2ea1148b` |
+| Le 9 décembre, des lectures refusées sur le service en production font passer `portelune-cross-agent-read` de `OK` à `ALARM` : la métrique `CrossAgentReadDenied` vaut 4 à 20 h 45 UTC, pour un seuil de 1 par minute | Capture ci-dessous |
+| Le topic SNS a envoyé le courriel `ALARM: "portelune-cross-agent-read"` à 20 h 46 min 50 s UTC, soit moins de deux minutes après la mesure | Capture ci-dessous |
 
-**À relever.** L’alarme `portelune-cross-agent-read` n’a pas été déclenchée de bout en bout sur le service en production. Procédure : avec deux comptes agent, que l’agent B ouvre un dossier de l’agent A ; relever le `X-Request-ID` ; retrouver l’événement dans `/portelune/app` ; constater le passage de l’alarme à `ALARM` ; relever l’horodatage de réception chez le titulaire et le suppléant.
+![Console CloudWatch : l’alarme portelune-cross-agent-read est en alarme, la métrique CrossAgentReadDenied dépasse le seuil de 1](AlarmCrossRead.png)
+
+*L’alarme en état `ALARM` dans la console CloudWatch.*
+
+![Courriel AWS Notifications : ALARM portelune-cross-agent-read, OK vers ALARM, 4.0 supérieur ou égal au seuil 1.0, à 20 h 46 min 50 s UTC](MailCrossRead.png)
+
+*Le courriel reçu : passage `OK -> ALARM`, « 1 datapoint [4.0 (09/12/26 20:45:00)] was greater than or equal to the threshold (1.0) ».*
+
+**À relever.** La chaîne complète est observée, de la lecture refusée au courriel. Restent : le `X-Request-ID` d’une des lectures refusées rapproché de son événement dans `/portelune/app`, et la confirmation de réception par le suppléant (la capture ne montre qu’un destinataire).
 
 **Limite connue.** Le filtre de métrique ne retient que `operation = "read"`. Une tentative de décision (`operation = "decision"`) sur le dossier d’un autre est journalisée mais ne déclenche pas l’alarme. À corriger en retirant cette condition du motif.
 
@@ -190,4 +204,4 @@ aws cloudwatch describe-alarms --alarm-names portelune-cross-agent-read --region
 | E1 | Valeur de `enforce_admins` sur `main` | Compte administrateur |
 | E4 | Mesure du délai de 72 h et réception de l’alerte par deux personnes | Titulaire et suppléant |
 | E5 | Premier run de dérive, puis dérive provoquée et repérée | Un salarié, après `gh workflow run drift.yml` |
-| E6 | Déclenchement réel de l’alarme et réception SNS | Un salarié avec deux comptes agent |
+| E6 | Réception du courriel par le suppléant, et `X-Request-ID` rapproché de l’événement journalisé | Suppléant, et un salarié avec deux comptes agent |
