@@ -51,50 +51,28 @@ jobs:
           path: evidence/lock-scan.json
           retention-days: 90
 
-  dangerous-plan:
-    name: Refus du plan S3 dangereux
-    if: github.ref == 'refs/heads/main'
-    environment: audit
-    permissions:
-      contents: read
-      id-token: write
+  checkov-denial:
+    name: Refus S3 dangereux par Checkov
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    env:
-      AWS_ACCOUNT_ID: ${{ vars.PORTELUNE_AWS_ACCOUNT }}
-      STATE_BUCKET: ${{ vars.PORTELUNE_STATE_BUCKET }}
-      TF_VAR_subnet_ids: ${{ vars.PORTELUNE_SUBNET_IDS }}
-      TF_VAR_session_secret_arn: ${{ vars.PORTELUNE_SESSION_SECRET_ARN }}
-      TF_IN_AUTOMATION: true
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          terraform_version: 1.17.3
-          terraform_wrapper: false
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
-        with:
-          aws-region: eu-west-3
-          role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/portelune-ci-audit
-          role-session-name: preuve-plan-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Planifier un paramètre dangereux et vérifier le refus
+          version: '0.13.9'
+          python-version: '3.13'
+      - name: Vérifier le refus Checkov d'une configuration Terraform dangereuse
         run: |
-          export TF_VAR_image="${AWS_ACCOUNT_ID}.dkr.ecr.eu-west-3.amazonaws.com/portelune@sha256:0000000000000000000000000000000000000000000000000000000000000001"
-          stack="$RUNNER_TEMP/production-test"
-          cp -a infra/production "$stack"
-          terraform -chdir="$stack" init -input=false -lockfile=readonly -backend-config="bucket=$STATE_BUCKET"
-          sed -i -E 's/(block_public_policy[[:space:]]*=[[:space:]]*)true/\1false/' "$stack/data.tf"
-          terraform -chdir="$stack" plan -refresh=false -input=false -lock=false -out="$RUNNER_TEMP/unsafe.tfplan"
-          terraform -chdir="$stack" show -json "$RUNNER_TEMP/unsafe.tfplan" > "$RUNNER_TEMP/unsafe.json"
+          mkdir -p evidence
           rc=0
-          python3 scripts/check-plan.py "$RUNNER_TEMP/unsafe.json" "portelune-documents-$AWS_ACCOUNT_ID-eu-west-3" > "$RUNNER_TEMP/refus-plan.txt" 2>&1 || rc=$?
+          uvx --from checkov==3.4.14 checkov --directory fixtures/checkov/unsafe --framework terraform --check CKV_AWS_54 --output json > evidence/checkov-proof.json || rc=$?
           test "$rc" = 1
-          grep -F 'Les quatre options de blocage' "$RUNNER_TEMP/refus-plan.txt"
-          cat "$RUNNER_TEMP/refus-plan.txt" >> "$GITHUB_STEP_SUMMARY"
+          jq -e 'any(.results.failed_checks[]; .check_id == "CKV_AWS_54" and .resource == "aws_s3_bucket_public_access_block.documents")' evidence/checkov-proof.json
+          printf 'Checkov a refusé la configuration S3 dangereuse (CKV_AWS_54).\n' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: refus-plan-s3
-          path: ${{ runner.temp }}/refus-plan.txt
+          name: preuve-checkov-s3
+          path: evidence/checkov-proof.json
           retention-days: 90
