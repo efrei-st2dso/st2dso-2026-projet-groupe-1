@@ -79,10 +79,12 @@ jobs:
         continue-on-error: true
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: bash .github/ci/notify-slack.sh ":rotating_light: Dérive ou échec de l’audit Portelune · <$RUN_URL|voir le run>"
+        run: |
+          bash .github/ci/notify-slack.sh ":rotating_light: Dérive ou échec de l’audit Portelune · <$RUN_URL|voir le run>"
       - name: Tester la notification Slack
         if: inputs.notify_test
         continue-on-error: true
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: bash .github/ci/notify-slack.sh ":white_check_mark: Test de notification Portelune · <$RUN_URL|voir le run>"
+        run: |
+          bash .github/ci/notify-slack.sh ":white_check_mark: Test de notification Portelune · <$RUN_URL|voir le run>"
