@@ -61,6 +61,16 @@ resource "aws_iam_role_policy" "deploy" {
       { Effect = "Allow", Action = "ecs:RegisterTaskDefinition", Resource = local.purge_task_arn, Condition = { StringEquals = { "aws:RequestTag/Project" = "Portelune" } } },
       { Effect = "Allow", Action = "ecs:DeregisterTaskDefinition", Resource = "*" },
       { Effect = "Allow", Action = ["ecs:TagResource", "ecs:UntagResource"], Resource = [local.service_arn, local.express_task_arn, local.purge_task_arn] },
+      {
+        Effect   = "Allow"
+        Action   = "ecs:TagResource"
+        Resource = "${local.ecs_arn}:task/portelune/*"
+        Condition = {
+          StringLike                  = { "aws:RequestTag/ImageDigest" = "sha256:*" }
+          "ForAllValues:StringEquals" = { "aws:TagKeys" = ["ImageDigest"] }
+        }
+      },
+      { Effect = "Allow", Action = "ecs:ListTagsForResource", Resource = "${local.ecs_arn}:task/portelune/*" },
       { Effect = "Allow", Action = "iam:PassRole", Resource = values(aws_iam_role.tasks)[*].arn, Condition = { StringEquals = { "iam:PassedToService" = "ecs-tasks.amazonaws.com" } } },
       { Effect = "Allow", Action = "iam:PassRole", Resource = [aws_iam_role.express.arn, aws_iam_role.tasks["execution"].arn, aws_iam_role.tasks["app"].arn], Condition = { StringEquals = { "iam:PassedToService" = "ecs.amazonaws.com" } } },
       { Effect = "Allow", Action = "cognito-idp:CreateUserPool", Resource = "*" },
