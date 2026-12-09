@@ -1,3 +1,10 @@
+########################################################################
+# Terraform and provider configuration for the production stack.
+# Pins the Terraform and AWS provider versions, configures the S3 remote
+# backend, sets default tags, and declares the deployment inputs (image digest,
+# subnets, session secret) with their validation, plus shared local values.
+########################################################################
+
 terraform {
   required_version = "~> 1.17.0"
   required_providers {
@@ -21,6 +28,7 @@ provider "aws" {
   }
 }
 
+# Current AWS account, used to build names and ARNs.
 data "aws_caller_identity" "current" {}
 
 variable "image" {

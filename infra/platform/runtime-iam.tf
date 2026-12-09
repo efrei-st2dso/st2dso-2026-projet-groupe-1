@@ -1,3 +1,11 @@
+########################################################################
+# IAM for the runtime workloads.
+# Defines the ECS task roles (app, purge, execution) with least-privilege
+# policies, the policy restricting the session secret to the execution role,
+# and the roles used by ECS Express Gateway and EventBridge Scheduler.
+########################################################################
+
+# Trust policy letting ECS tasks of this account assume the task roles.
 data "aws_iam_policy_document" "tasks" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -18,12 +26,14 @@ data "aws_iam_policy_document" "tasks" {
   }
 }
 
+# Three task roles: app (runtime), purge (cleanup job) and execution (pull, log, inject secrets).
 resource "aws_iam_role" "tasks" {
   for_each           = toset(["app", "purge", "execution"])
   name               = "portelune-ecs-${each.key}"
   assume_role_policy = data.aws_iam_policy_document.tasks.json
 }
 
+# App permissions: cases table, document objects and the auth parameter.
 resource "aws_iam_role_policy" "app" {
   name = "cases-and-deposits"
   role = aws_iam_role.tasks["app"].id
@@ -38,6 +48,7 @@ resource "aws_iam_role_policy" "app" {
   })
 }
 
+# Purge permissions: query due cases and delete their documents and versions.
 resource "aws_iam_role_policy" "purge" {
   name = "purge-due-documents"
   role = aws_iam_role.tasks["purge"].id
@@ -54,6 +65,7 @@ resource "aws_iam_role_policy" "purge" {
   })
 }
 
+# Execution permissions: pull the image, write logs, read and decrypt the session secret.
 resource "aws_iam_role_policy" "execution" {
   name = "pull-log-and-inject"
   role = aws_iam_role.tasks["execution"].id
@@ -71,6 +83,7 @@ resource "aws_iam_role_policy" "execution" {
   })
 }
 
+# Denies reading the session secret to everyone except the execution role.
 resource "aws_secretsmanager_secret_policy" "session" {
   secret_arn          = aws_secretsmanager_secret.session.arn
   block_public_policy = true
@@ -84,6 +97,7 @@ resource "aws_secretsmanager_secret_policy" "session" {
   })
 }
 
+# Infrastructure role assumed by ECS Express Gateway.
 resource "aws_iam_role" "express" {
   name = "portelune-ecs-express"
   assume_role_policy = jsonencode({
@@ -92,11 +106,13 @@ resource "aws_iam_role" "express" {
   })
 }
 
+# Attaches the AWS-managed Express Gateway infrastructure policy.
 resource "aws_iam_role_policy_attachment" "express" {
   role       = aws_iam_role.express.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSInfrastructureRoleforExpressGatewayServices"
 }
 
+# Role EventBridge Scheduler assumes to launch the purge task.
 resource "aws_iam_role" "scheduler" {
   name = "portelune-purge-scheduler"
   assume_role_policy = jsonencode({
@@ -108,6 +124,7 @@ resource "aws_iam_role" "scheduler" {
   })
 }
 
+# Lets the scheduler run the purge task, pass its roles and write to the dead-letter queue.
 resource "aws_iam_role_policy" "scheduler" {
   name = "run-purge"
   role = aws_iam_role.scheduler.id

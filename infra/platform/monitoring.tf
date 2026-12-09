@@ -1,3 +1,12 @@
+########################################################################
+# Alerting pipeline.
+# Creates an encrypted SNS topic for alerts, log-based metrics and CloudWatch
+# alarms (denied cross-agent reads, purge failures, purge dead-letter queue),
+# and EventBridge rules routing Inspector, Config and Security Hub findings
+# to that topic.
+########################################################################
+
+# KMS key encrypting the alerts topic, usable by CloudWatch and EventBridge.
 resource "aws_kms_key" "alerts" {
   description         = "Chiffrement des notifications Portelune"
   enable_key_rotation = true
@@ -11,11 +20,13 @@ resource "aws_kms_key" "alerts" {
   })
 }
 
+# Encrypted SNS topic receiving every Portelune alert.
 resource "aws_sns_topic" "alerts" {
   name              = "portelune-alerts"
   kms_master_key_id = aws_kms_key.alerts.arn
 }
 
+# Lets only account admins, CloudWatch alarms and EventBridge publish to the topic.
 resource "aws_sns_topic_policy" "alerts" {
   arn = aws_sns_topic.alerts.arn
   policy = jsonencode({
@@ -33,6 +44,7 @@ resource "aws_sns_topic_policy" "alerts" {
   })
 }
 
+# Counts application log events where an agent was denied reading a case.
 resource "aws_cloudwatch_log_metric_filter" "denied" {
   name           = "portelune-case-access-denied"
   pattern        = "{ ($.event = \"case_access_denied\") && ($.operation = \"read\") }"
@@ -44,6 +56,7 @@ resource "aws_cloudwatch_log_metric_filter" "denied" {
   }
 }
 
+# Counts purge task log events reporting a failure.
 resource "aws_cloudwatch_log_metric_filter" "purge_failed" {
   name           = "portelune-purge-failed"
   pattern        = "{ $.event = \"purge_failed\" }"
@@ -55,6 +68,7 @@ resource "aws_cloudwatch_log_metric_filter" "purge_failed" {
   }
 }
 
+# Alarms as soon as a denied-read or purge-failure event is logged.
 resource "aws_cloudwatch_metric_alarm" "log_events" {
   for_each = {
     cross-agent-read = aws_cloudwatch_log_metric_filter.denied.metric_transformation[0].name
@@ -72,6 +86,7 @@ resource "aws_cloudwatch_metric_alarm" "log_events" {
   alarm_actions       = [aws_sns_topic.alerts.arn]
 }
 
+# Alarms when a message lands in the purge dead-letter queue.
 resource "aws_cloudwatch_metric_alarm" "purge_dlq" {
   alarm_name          = "portelune-purge-dlq"
   namespace           = "AWS/SQS"
@@ -86,6 +101,7 @@ resource "aws_cloudwatch_metric_alarm" "purge_dlq" {
   alarm_actions       = [aws_sns_topic.alerts.arn]
 }
 
+# Matches active CRITICAL Inspector findings on the app image.
 resource "aws_cloudwatch_event_rule" "inspector" {
   name = "portelune-image-critical"
   event_pattern = jsonencode({
@@ -102,6 +118,7 @@ resource "aws_cloudwatch_event_rule" "inspector" {
   })
 }
 
+# Matches non-compliant results from the S3 Config rules.
 resource "aws_cloudwatch_event_rule" "config" {
   name = "portelune-config-noncompliant"
   event_pattern = jsonencode({
@@ -114,6 +131,7 @@ resource "aws_cloudwatch_event_rule" "config" {
   })
 }
 
+# Matches new failed Security Hub findings on the documents bucket.
 resource "aws_cloudwatch_event_rule" "cspm" {
   name = "portelune-cspm-noncompliant"
   event_pattern = jsonencode({
@@ -131,6 +149,7 @@ resource "aws_cloudwatch_event_rule" "cspm" {
   })
 }
 
+# Forwards each event rule to the alerts topic.
 resource "aws_cloudwatch_event_target" "alerts" {
   for_each = {
     inspector = aws_cloudwatch_event_rule.inspector.name
