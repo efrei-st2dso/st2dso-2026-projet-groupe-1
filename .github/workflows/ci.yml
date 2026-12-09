@@ -44,6 +44,8 @@ jobs:
             terraform -chdir="infra/$stack" init -backend=false -lockfile=readonly
             terraform -chdir="infra/$stack" validate
           done
+      - name: Bloquer les régressions S3 avec Checkov
+        run: uvx --from checkov==3.4.14 checkov --directory infra --framework terraform --check CKV_AWS_53,CKV_AWS_54,CKV_AWS_55,CKV_AWS_56 --quiet --compact
       - name: Vérifier les dépendances verrouillées
         run: bash .github/ci/install-trivy.sh "$RUNNER_TEMP/portelune-bin"
       - run: bash .github/ci/scan.sh lock
