@@ -3,7 +3,8 @@
 # Attaches inline policies to the roles assumed by GitHub Actions: publish
 # (push the image and SBOM), audit (read-only drift checks) and deploy
 # (apply the production stack and tag running ECS tasks with their
-# digest, SBOM, commit and pipeline run).
+# digest, SBOM, commit and pipeline run). Audit and deploy may also read
+# the Slack credentials secret to send alerts.
 ########################################################################
 
 locals {
@@ -31,6 +32,8 @@ locals {
     { Effect = "Allow", Action = "cognito-idp:DescribeUserPoolDomain", Resource = "*" },
     { Effect = "Allow", Action = ["ssm:GetParameter", "ssm:ListTagsForResource"], Resource = local.auth_arn },
     { Effect = "Allow", Action = "ssm:DescribeParameters", Resource = "*" },
+    { Effect = "Allow", Action = "secretsmanager:GetSecretValue", Resource = aws_secretsmanager_secret.slack.arn },
+    { Effect = "Allow", Action = "kms:Decrypt", Resource = aws_kms_key.ci.arn, Condition = { StringEquals = { "kms:ViaService" = "secretsmanager.${local.region}.amazonaws.com" } } },
   ]
 }
 

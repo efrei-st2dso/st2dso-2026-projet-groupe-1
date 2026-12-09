@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '27 6 * * *'
   workflow_dispatch:
+    inputs:
+      notify_test:
+        description: Envoyer une notification Slack de test
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -69,3 +74,17 @@ jobs:
             fi
           } | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$rc"
+      - name: Prévenir l’équipe sur Slack
+        if: failure()
+        continue-on-error: true
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          bash .github/ci/notify-slack.sh ":rotating_light: Dérive ou échec de l’audit Portelune · <$RUN_URL|voir le run>"
+      - name: Tester la notification Slack
+        if: inputs.notify_test
+        continue-on-error: true
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          bash .github/ci/notify-slack.sh ":white_check_mark: Test de notification Portelune · <$RUN_URL|voir le run>"
