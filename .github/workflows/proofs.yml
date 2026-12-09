@@ -71,8 +71,18 @@ jobs:
           test "$rc" = 1
           jq -e 'any(.results.failed_checks[]; .check_id == "CKV_AWS_54" and .resource == "aws_s3_bucket_public_access_block.documents")' evidence/checkov-proof.json
           printf 'Checkov a refusé la configuration S3 dangereuse (CKV_AWS_54).\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Vérifier le refus Conftest de la même configuration
+        run: |
+          bash .github/ci/install-conftest.sh "$RUNNER_TEMP/conftest-bin"
+          rc=0
+          "$RUNNER_TEMP/conftest-bin/conftest" test --policy policy --namespace terraform --parser hcl2 --output json fixtures/checkov/unsafe/unsafe.tf > evidence/conftest-proof.json || rc=$?
+          test "$rc" = 1
+          jq -e 'any(.[].failures[]?; .msg == "aws_s3_bucket_public_access_block.documents : block_public_policy doit valoir true")' evidence/conftest-proof.json
+          printf 'Conftest (Rego) a refusé la même configuration S3 dangereuse.\n' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: preuve-checkov-s3
-          path: evidence/checkov-proof.json
+          path: |
+            evidence/checkov-proof.json
+            evidence/conftest-proof.json
           retention-days: 90

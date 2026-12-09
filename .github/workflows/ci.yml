@@ -46,6 +46,12 @@ jobs:
           done
       - name: Bloquer les régressions S3 avec Checkov
         run: uvx --from checkov==3.4.14 checkov --directory infra --framework terraform --check CKV_AWS_53,CKV_AWS_54,CKV_AWS_55,CKV_AWS_56 --quiet --compact
+      - name: Appliquer les politiques Rego (Dockerfile, workflows, Terraform)
+        env:
+          CONFTEST_OUTPUT: github
+        run: |
+          bash .github/ci/install-conftest.sh "$RUNNER_TEMP/conftest-bin"
+          PATH="$RUNNER_TEMP/conftest-bin:$PATH" bash .github/ci/policy.sh
       - name: Vérifier les dépendances verrouillées
         run: bash .github/ci/install-trivy.sh "$RUNNER_TEMP/portelune-bin"
       - run: bash .github/ci/scan.sh lock
