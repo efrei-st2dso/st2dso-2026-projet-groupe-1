@@ -30,7 +30,8 @@ printf 'plan_sha256=%s\n' "$(sha256sum "$plan/production.tfplan" | cut -d ' ' -f
 terraform -chdir="$stack" apply -input=false -lock-timeout=5m "$plan/production.tfplan"
 url=$(terraform -chdir="$stack" output -raw url)
 service=$(terraform -chdir="$stack" output -raw service_arn)
-bash .github/ci/verify-ecs.sh "$EXPECTED_DIGEST" "$service" "$url" evidence/ecs.json "$sbom_arn"
+bash .github/ci/verify-ecs.sh "$EXPECTED_DIGEST" "$service" "$url" evidence/ecs.json "$sbom_arn" \
+  "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
 jq --argjson subnets "$TF_VAR_subnet_ids" --arg secret "$TF_VAR_session_secret_arn" \
   --slurpfile ecs evidence/ecs.json '. + {terraform_inputs:{subnet_ids:$subnets,session_secret_arn:$secret}, ecs:$ecs[0]}' \
   "$manifest" > evidence/release.json

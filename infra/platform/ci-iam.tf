@@ -72,8 +72,10 @@ resource "aws_iam_role_policy" "deploy" {
           StringLike = {
             "aws:RequestTag/ImageDigest" = "sha256:*"
             "aws:RequestTag/SBOMArn"     = "${local.bucket_arn}/production/sboms/sha256-*.cdx.json"
+            "aws:RequestTag/GitCommit"   = "????????????????????????????????????????"
+            "aws:RequestTag/PipelineRun" = "https://github.com/*/actions/runs/*/attempts/*"
           }
-          "ForAllValues:StringEquals" = { "aws:TagKeys" = ["ImageDigest", "SBOMArn"] }
+          "ForAllValues:StringEquals" = { "aws:TagKeys" = ["ImageDigest", "SBOMArn", "GitCommit", "PipelineRun"] }
         }
       },
       { Effect = "Allow", Action = "ecs:ListTagsForResource", Resource = "${local.ecs_arn}:task/portelune/*" },
