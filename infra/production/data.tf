@@ -1,3 +1,11 @@
+########################################################################
+# Data layer of the production stack.
+# Defines the private, encrypted S3 bucket for case documents (protected
+# against destruction) and the DynamoDB table indexing cases by owner and
+# by purge date.
+########################################################################
+
+# Bucket storing case documents, protected against deletion.
 resource "aws_s3_bucket" "documents" {
   bucket        = local.documents
   force_destroy = false
@@ -6,6 +14,7 @@ resource "aws_s3_bucket" "documents" {
   }
 }
 
+# Blocks every form of public access on the documents bucket.
 resource "aws_s3_bucket_public_access_block" "documents" {
   bucket                  = aws_s3_bucket.documents.bucket
   block_public_acls       = true
@@ -14,6 +23,7 @@ resource "aws_s3_bucket_public_access_block" "documents" {
   restrict_public_buckets = true
 }
 
+# Disables ACLs so the bucket owner owns every object.
 resource "aws_s3_bucket_ownership_controls" "documents" {
   bucket = aws_s3_bucket.documents.bucket
   rule {
@@ -21,6 +31,7 @@ resource "aws_s3_bucket_ownership_controls" "documents" {
   }
 }
 
+# Encrypts documents at rest with AES256.
 resource "aws_s3_bucket_server_side_encryption_configuration" "documents" {
   bucket = aws_s3_bucket.documents.bucket
   rule {
@@ -30,6 +41,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "documents" {
   }
 }
 
+# Denies any access to the documents bucket that is not over TLS.
 resource "aws_s3_bucket_policy" "documents" {
   bucket = aws_s3_bucket.documents.bucket
   policy = jsonencode({
@@ -43,6 +55,7 @@ resource "aws_s3_bucket_policy" "documents" {
   depends_on = [aws_s3_bucket_public_access_block.documents]
 }
 
+# Cases table with owner and purge-date indexes, point-in-time recovery and deletion protection.
 resource "aws_dynamodb_table" "cases" {
   name                        = "portelune-cases"
   billing_mode                = "PAY_PER_REQUEST"

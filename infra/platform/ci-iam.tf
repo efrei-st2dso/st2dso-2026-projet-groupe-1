@@ -1,3 +1,11 @@
+########################################################################
+# Permissions of the CI/CD pipeline roles.
+# Attaches inline policies to the roles assumed by GitHub Actions: publish
+# (push the image and SBOM), audit (read-only drift checks) and deploy
+# (apply the production stack and tag running ECS tasks with their
+# digest, SBOM, commit and pipeline run).
+########################################################################
+
 locals {
   bucket_arn       = "arn:aws:s3:::${var.state_bucket}"
   doc_arn          = "arn:aws:s3:::${local.documents}"
@@ -26,6 +34,7 @@ locals {
   ]
 }
 
+# Publish role: push images to ECR and upload SBOMs to S3.
 resource "aws_iam_role_policy" "publish" {
   name = "publish-portelune-image"
   role = "portelune-ci-publish"
@@ -39,6 +48,7 @@ resource "aws_iam_role_policy" "publish" {
   })
 }
 
+# Audit role: read-only access used by the drift workflow.
 resource "aws_iam_role_policy" "audit" {
   name = "read-portelune-infrastructure"
   role = "portelune-ci-audit"
@@ -48,6 +58,7 @@ resource "aws_iam_role_policy" "audit" {
   })
 }
 
+# Deploy role: apply the production stack and tag running tasks with release metadata.
 resource "aws_iam_role_policy" "deploy" {
   name = "deploy-portelune-infrastructure"
   role = "portelune-ci-deploy"
