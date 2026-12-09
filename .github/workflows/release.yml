@@ -103,6 +103,13 @@ jobs:
         run: |
           bash .github/ci/deploy.sh
           printf 'url=%s\n' "$(jq -er .url evidence/ecs.json)" >> "$GITHUB_OUTPUT"
+      - name: Prévenir l’équipe sur Slack
+        if: failure()
+        continue-on-error: true
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ACTOR: ${{ github.actor }}
+        run: bash .github/ci/notify-slack.sh ":x: Échec de la livraison Portelune (lancée par $ACTOR) · <$RUN_URL|voir le run>"
       - name: Conserver les preuves du plan et du runtime
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
