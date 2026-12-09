@@ -2,7 +2,9 @@
 
 ## Architecture de production
 
-![Architecture ECS Express, accès, pipeline et alertes Portelune](architecture.svg)
+![Architecture de production : accès des utilisateurs, ECS Fargate, stockage, supervision et alertes](project-architecture.png)
+
+*Les utilisateurs passent par la passerelle ECS Express et Cognito. La tâche Fargate lit et écrit DynamoDB et S3. Inspector, Config et les alarmes CloudWatch alimentent un unique topic SNS, qui prévient les administrateurs. L’encadré rouge regroupe les ressources enregistrées par AWS Config.*
 
 GitHub Actions et le dépôt public fournissent la revue et les environnements de déploiement. AWS Paris rassemble le registre, le coffre et l’audit dans une région. ECS Express fournit Fargate et l’URL HTTPS avec un ALB géré. Les deux sous-réseaux publics évitent une passerelle NAT pour le prototype. Le groupe géré Express n’autorise l’entrée applicative que par l’ALB. La tâche de purge a son propre groupe sans règle entrante.
 
@@ -25,6 +27,10 @@ flowchart LR
 ```
 
 ## Comment fonctionne la CI
+
+![Parcours d’un changement : PR, vérifications, approbation, déploiement par rôle OIDC](project-CICD.png)
+
+*Une PR déclenche les vérifications. Une personne autorisée l’approuve. Après fusion, GitHub Actions obtient un rôle AWS par OIDC et déploie.*
 
 Quatre workflows GitHub Actions, un par moment de la vie du code, et Dependabot. Aucun ne contient de secret : l’accès à AWS passe par OIDC et par un environnement GitHub propre à chaque rôle.
 
