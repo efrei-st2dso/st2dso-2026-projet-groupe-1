@@ -1,3 +1,11 @@
+########################################################################
+# Compute layer of the production stack.
+# Deploys the web application as an ECS Express Gateway service (autoscaled,
+# health-checked, pinned to an ECR image digest) and the Fargate task
+# definition used by the scheduled purge job.
+########################################################################
+
+# Public web service running the Portelune image, autoscaled between 1 and 2 tasks.
 resource "aws_ecs_express_gateway_service" "app" {
   service_name            = "portelune"
   cluster                 = "portelune"
@@ -54,6 +62,7 @@ resource "aws_ecs_express_gateway_service" "app" {
   ]
 }
 
+# Task definition for the scheduled purge job, running the same image read-only.
 resource "aws_ecs_task_definition" "purge" {
   family                   = "portelune-purge"
   requires_compatibilities = ["FARGATE"]

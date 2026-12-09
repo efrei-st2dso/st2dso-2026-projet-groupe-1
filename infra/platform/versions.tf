@@ -1,3 +1,10 @@
+########################################################################
+# Terraform and provider configuration for the platform stack.
+# Pins the Terraform and AWS provider versions, configures the S3 remote
+# backend, sets default tags, and declares the shared inputs and local values
+# (account, region, resource names and ARNs) used by the other platform files.
+########################################################################
+
 terraform {
   required_version = "~> 1.17.0"
   required_providers {
@@ -21,6 +28,7 @@ provider "aws" {
   }
 }
 
+# Current AWS account, used to build names and ARNs.
 data "aws_caller_identity" "current" {}
 
 variable "state_bucket" {

@@ -24,7 +24,7 @@
 
 - **Contexte.** Une référence par tag ne permet pas de confirmer à elle seule ce que chaque tâche exécute.
 - **Options étudiées.** Tag de version, digest lu dans la définition ECS, digest lu dans les tâches.
-- **Choix.** Une image AMD64 simple par exécution, une analyse et un SBOM CycloneDX sur l’image construite, puis publication avec tag immuable. Le SBOM est stocké dans S3 sous une clé dérivée du digest; le manifeste relie commit, digest, ARN/hash du SBOM et run. La réussite est enregistrée après stabilisation, contrôle HTTPS et vérification des tags `ImageDigest` et `SBOMArn` sur chaque tâche.
+- **Choix.** Une image AMD64 simple par exécution, une analyse et un SBOM CycloneDX sur l’image construite, puis publication avec tag immuable. Le SBOM est stocké dans S3 sous une clé dérivée du digest; le manifeste relie commit, digest, ARN/hash du SBOM et run. La réussite est enregistrée après stabilisation, contrôle HTTPS et vérification des tags `ImageDigest`, `SBOMArn`, `GitCommit` et `PipelineRun` sur chaque tâche : de la tâche, on remonte à l’image, au SBOM, au commit et au run qui l’a livrée.
 - **Options écartées.** Le tag seul peut désigner autre chose. La définition de tâche prouve la consigne au déploiement alors que des tâches précédentes peuvent encore servir.
 - **Risque accepté.** Le manifeste public GitHub est disponible pendant la rétention des artefacts. La dernière preuve réussie est également stockée dans S3 versionné. À archiver avec le SBOM pour une conservation plus longue.
 - **Trace.** [Publication du manifeste](../../.github/ci/publish.sh) · [Vérification ECS](../../.github/ci/verify-ecs.sh).
