@@ -36,10 +36,10 @@ jobs:
     steps:
       - id: timer
         run: echo "started=$(date +%s)" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ci-cache/trivy
           key: trivy-v0.77-${{ runner.os }}-${{ github.run_id }}
@@ -83,7 +83,7 @@ jobs:
       TF_VAR_subnet_ids: ${{ vars.PORTELUNE_SUBNET_IDS }}
       TF_VAR_session_secret_arn: ${{ vars.PORTELUNE_SESSION_SECRET_ARN }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
