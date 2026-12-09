@@ -1,0 +1,73 @@
+# Mises à jour automatiques des dépendances Portelune.
+# Chaque PR Dependabot passe par la même CI que les autres (tests, Trivy, Checkov, Conftest).
+# Le verrou volontairement vulnérable de fixtures/critical n'est jamais listé ici.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    groups:
+      runtime:
+        dependency-type: production
+        update-types: [minor, patch]
+      outillage:
+        dependency-type: development
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: deps
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 3
+    groups:
+      images:
+        patterns: ['*']
+    commit-message:
+      prefix: image
+
+  - package-ecosystem: terraform
+    directories:
+      - /infra/platform
+      - /infra/production
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 7
+    groups:
+      providers:
+        patterns: ['*']
+    commit-message:
+      prefix: infra

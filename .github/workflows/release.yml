@@ -24,6 +24,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     environment: publication
+    env:
+      STATE_BUCKET: ${{ vars.PORTELUNE_STATE_BUCKET }}
     permissions:
       contents: read
       id-token: write
@@ -43,19 +45,8 @@ jobs:
           key: trivy-v0.77-${{ runner.os }}-${{ github.run_id }}
           restore-keys: trivy-v0.77-${{ runner.os }}-
       - run: bash .github/ci/install-trivy.sh "$RUNNER_TEMP/portelune-bin"
-      - name: Préparer ORAS pour attacher le SBOM à l’image publiée
-        uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
-        with:
-          version: 1.4.0
-      - name: Construire l’image avec ses métadonnées OCI
-        run: |
-          docker build --platform linux/amd64 --provenance=false --sbom=false \
-            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            --label "com.portelune.pipeline.run-url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
-            --label "com.portelune.pipeline.run-id=$GITHUB_RUN_ID" \
-            --label "com.portelune.pipeline.run-attempt=$GITHUB_RUN_ATTEMPT" \
-            --tag portelune:ci .
+      - name: Construire l’image
+        run: docker build --platform linux/amd64 --provenance=false --sbom=false --tag portelune:ci .
       - name: Scanner l’image et calculer son SBOM
         run: bash .github/ci/scan.sh image portelune:ci
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
