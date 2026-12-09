@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '27 6 * * *'
   workflow_dispatch:
+    inputs:
+      notify_test:
+        description: Envoyer une notification Slack de test
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -36,7 +41,7 @@ jobs:
           aws s3 cp "s3://$STATE_BUCKET/production/release.json" "$RUNNER_TEMP/release.json" --only-show-errors
           sha=$(jq -er '.git_sha | select(test("^[a-f0-9]{40}$"))' "$RUNNER_TEMP/release.json")
           printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.deployed.outputs.sha }}
           persist-credentials: false
@@ -68,4 +73,24 @@ jobs:
                 jq -r '.resource_changes[] | select(.change.actions != ["no-op"]) | "- `\(.address)` · \(.change.actions | join("+"))"'
             fi
           } | tee -a "$GITHUB_STEP_SUMMARY"
+          # On drift, show what differs attribute by attribute (sensitive values stay masked by Terraform).
+          if [[ "$rc" == 2 ]]; then
+            echo "::group::Détail de la dérive"
+            terraform -chdir="$stack" show -no-color "$RUNNER_TEMP/drift.tfplan"
+            echo "::endgroup::"
+          fi
           exit "$rc"
+      - name: Prévenir l’équipe sur Slack
+        if: failure()
+        continue-on-error: true
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          bash .github/ci/notify-slack.sh ":rotating_light: Dérive ou échec de l’audit Portelune · <$RUN_URL|voir le run>"
+      - name: Tester la notification Slack
+        if: always() && inputs.notify_test
+        continue-on-error: true
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          bash .github/ci/notify-slack.sh ":white_check_mark: Test de notification Portelune · <$RUN_URL|voir le run>"
