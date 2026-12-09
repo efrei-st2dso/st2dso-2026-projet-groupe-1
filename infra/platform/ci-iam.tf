@@ -3,6 +3,7 @@ locals {
   doc_arn          = "arn:aws:s3:::${local.documents}"
   state_object     = "${local.bucket_arn}/production/terraform.tfstate"
   release          = "${local.bucket_arn}/production/release.json"
+  sbom_objects     = "${local.bucket_arn}/production/sboms/*"
   lock             = "${local.state_object}.tflock"
   service_arn      = "${local.ecs_arn}:service/portelune/portelune"
   express_task_arn = "${local.ecs_arn}:task-definition/portelune-portelune:*"
@@ -32,7 +33,8 @@ resource "aws_iam_role_policy" "publish" {
     Version = "2012-10-17"
     Statement = [
       { Effect = "Allow", Action = "ecr:GetAuthorizationToken", Resource = "*" },
-      { Effect = "Allow", Action = ["ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:DescribeImages", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"], Resource = aws_ecr_repository.app.arn }
+      { Effect = "Allow", Action = ["ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:DescribeImages", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"], Resource = aws_ecr_repository.app.arn },
+      { Effect = "Allow", Action = "s3:PutObject", Resource = local.sbom_objects }
     ]
   })
 }
@@ -53,6 +55,7 @@ resource "aws_iam_role_policy" "deploy" {
     Version = "2012-10-17"
     Statement = concat(local.ci_read, [
       { Effect = "Allow", Action = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], Resource = local.lock },
+      { Effect = "Allow", Action = "s3:GetObject", Resource = local.sbom_objects },
       { Effect = "Allow", Action = "s3:PutObject", Resource = [local.state_object, local.release] },
       { Effect = "Allow", Action = ["s3:CreateBucket", "s3:PutBucketTagging", "s3:PutBucketPublicAccessBlock", "s3:PutEncryptionConfiguration", "s3:PutBucketOwnershipControls", "s3:PutBucketPolicy"], Resource = local.doc_arn },
       { Effect = "Allow", Action = ["dynamodb:CreateTable", "dynamodb:UpdateTable", "dynamodb:UpdateContinuousBackups", "dynamodb:TagResource", "dynamodb:UntagResource"], Resource = local.table_arn },
@@ -66,8 +69,11 @@ resource "aws_iam_role_policy" "deploy" {
         Action   = "ecs:TagResource"
         Resource = "${local.ecs_arn}:task/portelune/*"
         Condition = {
-          StringLike                  = { "aws:RequestTag/ImageDigest" = "sha256:*" }
-          "ForAllValues:StringEquals" = { "aws:TagKeys" = ["ImageDigest"] }
+          StringLike = {
+            "aws:RequestTag/ImageDigest" = "sha256:*"
+            "aws:RequestTag/SBOMArn"     = "${local.bucket_arn}/production/sboms/sha256-*.cdx.json"
+          }
+          "ForAllValues:StringEquals" = { "aws:TagKeys" = ["ImageDigest", "SBOMArn"] }
         }
       },
       { Effect = "Allow", Action = "ecs:ListTagsForResource", Resource = "${local.ecs_arn}:task/portelune/*" },
