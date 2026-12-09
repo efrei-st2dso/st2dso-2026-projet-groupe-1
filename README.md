@@ -45,7 +45,7 @@ Prototype ST2DSO · FastAPI, Cognito, DynamoDB, S3 et ECS Express en eu-west-3. 
 │   ├── configure-github.sh  Environnements, protection de main, reviewers de production
 │   └── check-plan.py        Barrière bloquante sur le plan Terraform exact
 │
-├── docs/projet/             Documentation du projet (voir ci-dessus) et schéma d’architecture
+├── docs/projet/             Documentation du projet (voir ci-dessus), schémas et captures de preuve
 └── enonces/                 Énoncé du projet
 ```
 

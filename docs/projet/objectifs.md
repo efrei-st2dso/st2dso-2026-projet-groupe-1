@@ -22,12 +22,24 @@ Cette page dit, pour chaque objectif, **ce qui le garantit**, **comment on le pr
 3. **Le développeur de l’ESN n’a aucun accès à la production.** Il contribue par fork avec le droit de lecture. Le rôle AWS de déploiement ne peut être pris que depuis l’environnement `production` (sujet OIDC exact, voir E2). Les workflows de livraison ne se déclenchent que sur `main`.
 4. **Les workflows eux-mêmes sont verrouillés** par des règles Rego : `pull_request_target` interdit, `id-token: write` seulement dans un job avec `environment`, jamais au niveau du workflow, actions épinglées par SHA, `persist-credentials: false`.
 
+![Parcours d’un changement, de la PR au déploiement](project-CICD.png)
+
 **Comment on le prouve**
 
 - La CI de PR s’exécute sur chaque PR vers `main` et son résultat est un check requis.
 - Une PR sans revue reste bloquée : [PR #1](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-1/pull/1).
 - Après fusion, le run de livraison attend l’approbation de l’environnement `production` : le blocage est visible dans l’onglet Actions.
 - Les règles Rego des workflows sont testées par `conftest verify` ([policy/github](../../policy/github)).
+
+Captures de la PR #4 avant approbation :
+
+![État de fusion de la PR #4 : revue requise, fusion bloquée tant qu’une autre personne que le dernier auteur de push n’a pas approuvé](e1-revue-obligatoire.png)
+
+*Le panneau d’état de fusion exige au moins une revue approuvante d’une personne ayant le droit d’écriture, et une approbation d’une personne autre que celle qui a poussé en dernier.*
+
+![Fenêtre de revue : l’option Approve est grisée, « Pull request authors can't approve their own pull requests »](e1-auto-approbation-refusee.png)
+
+*L’auteur de la PR ne peut pas l’approuver lui-même : l’option est désactivée.*
 
 **Accepté.** Les droits d’administration de l’organisation appartiennent à un compte distinct. Les réglages GitHub sont posés par script, pas par Terraform : leur état se relit avec `gh api repos/<repo>/branches/main/protection` et `gh api repos/<repo>/environments/production`.
 
@@ -79,6 +91,10 @@ aws ecs list-tags-for-resource --resource-arn <taskArn>
 # 3. Dépendances : télécharger l’objet S3 désigné par SBOMArn et comparer son SHA-256 au manifeste
 # 4. Code : git show <GitCommit>
 ```
+
+![Console ECS : étiquettes GitCommit, ImageDigest, PipelineRun et SBOMArn de la tâche en production](e3-etiquettes-tache-ecs.png)
+
+*Étiquettes de la tâche `ee67a279…` dans la console ECS, le 9 décembre 2026.*
 
 **Comment on le prouve.** La vérification est faite par le pipeline lui-même à chaque livraison : sans les quatre étiquettes exactes sur chaque tâche, `verify-ecs.sh` échoue et le déploiement n’est pas enregistré. Le rapport `ecs.json` du run les contient.
 

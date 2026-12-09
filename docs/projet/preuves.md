@@ -40,6 +40,16 @@ Un test de refus réussit quand le contrôle **échoue comme prévu**. C’est p
 | Production du run 48368678960 (fusion par `thmspi`) approuvée par `lefabslab` | [Run](https://github.com/efrei-st2dso/st2dso-2026-projet-groupe-1/actions/runs/48368678960) |
 | Environnement `production` : reviewers `thmspi` et `lefabslab`, auto-validation interdite, contournement par un administrateur interdit, branche `main` seule | `gh api repos/efrei-st2dso/st2dso-2026-projet-groupe-1/environments/production` |
 
+**Captures** (PR #4, avant approbation)
+
+![Panneau d’état de fusion : revue requise et fusion bloquée](e1-revue-obligatoire.png)
+
+*« Review required : at least 1 approving review is required by reviewers with write access » et « Merging is blocked : new changes require approval from someone other than the last pusher ». Le bouton de fusion est désactivé.*
+
+![Fenêtre de revue : l’auteur ne peut pas approuver sa propre PR](e1-auto-approbation-refusee.png)
+
+*« Pull request authors can’t approve their own pull requests ».*
+
 **Rejouer**
 
 ```bash
@@ -49,7 +59,7 @@ gh api repos/efrei-st2dso/st2dso-2026-projet-groupe-1/actions/runs/<run>/approva
 
 Comparer l’approbateur à la personne qui a fusionné : ils doivent différer.
 
-**À relever.** Le détail de la protection (une approbation, approbation sur le dernier push, `enforce_admins`) n’est lisible que par un administrateur : `gh api repos/.../branches/main/protection`. Capture à joindre par le compte administrateur.
+**À relever.** Les captures montrent la revue obligatoire, l’approbation par une autre personne que le dernier auteur de push et le refus de l’auto-approbation. Reste `enforce_admins` (les administrateurs sont soumis aux mêmes règles), lisible seulement par un administrateur : `gh api repos/.../branches/main/protection`.
 
 ## E2 · Aucun secret de production dans le dépôt ni connu d’un développeur
 
@@ -84,6 +94,10 @@ gh workflow run proofs.yml --ref main        # puis lire le job « Refus OIDC ho
 | Étiquettes de la tâche ECS | `d84b105fe871c81fee9c19e025e5ae342bb3ff23` | `…/actions/runs/48368678960/attempts/1` | `sha256:5ebcffa3bb7bcb4a6a5b751319af29d1715256cbd40294ad286fdeb6a185c156` |
 | `release.json` dans S3 | `d84b105fe871c81fee9c19e025e5ae342bb3ff23` | `…/actions/runs/48368678960` (tentative 1) | `sha256:5ebcffa3bb7bcb4a6a5b751319af29d1715256cbd40294ad286fdeb6a185c156` |
 | Digest réellement exécuté par le conteneur | | | `sha256:5ebcffa3bb7bcb4a6a5b751319af29d1715256cbd40294ad286fdeb6a185c156` |
+
+![Console ECS : étiquettes de la tâche en production](e3-etiquettes-tache-ecs.png)
+
+*Les mêmes étiquettes dans la console ECS.*
 
 Les trois colonnes concordent. L’étiquette `SBOMArn` désigne `production/sboms/sha256-5ebcffa3….cdx.json` dans le bucket de state, identique à `sbom.arn` du dossier. Le commit `d84b105` est le merge de la PR #11.
 
@@ -173,7 +187,7 @@ aws cloudwatch describe-alarms --alarm-names portelune-cross-agent-read --region
 
 | Objectif | Preuve manquante | Qui peut la produire |
 |---|---|---|
-| E1 | Détail de la protection de `main` | Compte administrateur |
+| E1 | Valeur de `enforce_admins` sur `main` | Compte administrateur |
 | E4 | Mesure du délai de 72 h et réception de l’alerte par deux personnes | Titulaire et suppléant |
 | E5 | Premier run de dérive, puis dérive provoquée et repérée | Un salarié, après `gh workflow run drift.yml` |
 | E6 | Déclenchement réel de l’alarme et réception SNS | Un salarié avec deux comptes agent |
