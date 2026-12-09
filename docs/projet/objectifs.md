@@ -1,6 +1,6 @@
 # Objectifs de sécurité E1 à E6
 
-Cette page dit, pour chaque objectif, **ce qui le garantit**, **comment on le prouve** et **ce qui reste accepté**. Le détail de chaque contrôle (ce qu’il détecte, s’il bloque, comment on l’a testé) est dans [chaine.md](chaine.md). Les choix et leurs alternatives sont dans [decisions.md](decisions.md), les menaces visées dans [menaces.md](menaces.md).
+Cette page dit, pour chaque objectif, **ce qui le garantit**, **comment on le prouve** et **ce qui reste accepté**. Le détail de chaque contrôle (ce qu’il détecte, s’il bloque, comment on l’a testé) est dans [chaine.md](chaine.md). Les tests rejouables et les résultats observés sont dans [preuves.md](preuves.md). Les choix et leurs alternatives sont dans [decisions.md](decisions.md), les menaces visées dans [menaces.md](menaces.md).
 
 | Objectif | Énoncé | Garantie principale | Preuve principale |
 |---|---|---|---|
