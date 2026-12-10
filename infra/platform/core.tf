@@ -1,3 +1,12 @@
+########################################################################
+# Core platform foundations shared by the Portelune workload.
+# Holds the ECR image registry, the KMS-encrypted session secret, the VPC and
+# public subnets, the ECS cluster, log groups, and the scheduled purge job
+# (EventBridge Scheduler + dead-letter queue). Also exports the values that
+# the production stack and the CI pipeline consume.
+########################################################################
+
+# Immutable ECR repository that stores the Portelune container images.
 resource "aws_ecr_repository" "app" {
   name                 = local.name
   image_tag_mutability = "IMMUTABLE"
@@ -6,18 +15,21 @@ resource "aws_ecr_repository" "app" {
   }
 }
 
+# KMS key encrypting the session secret, with automatic rotation.
 resource "aws_kms_key" "session" {
   description             = "Chiffrement de la cle de session Portelune"
   enable_key_rotation     = true
   deletion_window_in_days = 30
 }
 
+# Secret holding the web session signing key, injected into the app container.
 resource "aws_secretsmanager_secret" "session" {
   name                    = "portelune/production/session"
   kms_key_id              = aws_kms_key.session.arn
   recovery_window_in_days = 30
 }
 
+# Dedicated VPC hosting the ECS tasks.
 resource "aws_vpc" "app" {
   cidr_block           = "10.62.0.0/16"
   enable_dns_support   = true
@@ -25,10 +37,12 @@ resource "aws_vpc" "app" {
   tags                 = { Name = local.name }
 }
 
+# Internet gateway giving the public subnets outbound access.
 resource "aws_internet_gateway" "app" {
   vpc_id = aws_vpc.app.id
 }
 
+# Two public subnets, one per availability zone.
 resource "aws_subnet" "public" {
   for_each          = { a = "10.62.1.0/24", b = "10.62.2.0/24" }
   vpc_id            = aws_vpc.app.id
@@ -37,6 +51,7 @@ resource "aws_subnet" "public" {
   tags              = { Name = "portelune-public-${each.key}" }
 }
 
+# Route table sending all outbound traffic through the internet gateway.
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.app.id
   route {
@@ -45,12 +60,14 @@ resource "aws_route_table" "public" {
   }
 }
 
+# Attaches the public route table to each public subnet.
 resource "aws_route_table_association" "public" {
   for_each       = aws_subnet.public
   subnet_id      = each.value.id
   route_table_id = aws_route_table.public.id
 }
 
+# Security group for the purge task: no inbound, HTTPS-only outbound.
 resource "aws_security_group" "purge" {
   name        = "portelune-purge"
   description = "Tache Fargate sans acces entrant"
@@ -63,30 +80,36 @@ resource "aws_security_group" "purge" {
   }
 }
 
+# ECS cluster running the web service and the purge task.
 resource "aws_ecs_cluster" "app" {
   name = local.name
 }
 
+# Log group for the web application, kept 30 days.
 resource "aws_cloudwatch_log_group" "app" {
   name              = "/portelune/app"
   retention_in_days = 30
 }
 
+# Log group for the purge task, kept 30 days.
 resource "aws_cloudwatch_log_group" "purge" {
   name              = "/portelune/purge"
   retention_in_days = 30
 }
 
+# Dead-letter queue collecting purge runs the scheduler could not start.
 resource "aws_sqs_queue" "scheduler_dlq" {
   name                      = "portelune-purge-dlq"
   sqs_managed_sse_enabled   = true
   message_retention_seconds = 1209600
 }
 
+# Schedule group scoping the purge schedule and its IAM trust.
 resource "aws_scheduler_schedule_group" "purge" {
   name = "portelune"
 }
 
+# Runs the purge Fargate task every 15 minutes (enabled via var.enable_purge).
 resource "aws_scheduler_schedule" "purge" {
   name                = "purge"
   group_name          = aws_scheduler_schedule_group.purge.name
