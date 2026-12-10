@@ -378,7 +378,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.128" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "itsdangerous", specifier = ">=2.2" },
-    { name = "pyjwt", extras = ["crypto"], specifier = ">=2.12" },
+    { name = "pyjwt", extras = ["crypto"], specifier = ">=2.15.1" },
     { name = "uvicorn", specifier = ">=0.40" },
 ]
 
