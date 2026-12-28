@@ -49,7 +49,7 @@ jobs:
         run: docker build --platform linux/amd64 --provenance=false --sbom=false --tag portelune:ci .
       - name: Scanner l’image et calculer son SBOM
         run: bash .github/ci/scan.sh image portelune:ci
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
         with:
           aws-region: eu-west-3
           role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/portelune-ci-publish
@@ -94,7 +94,7 @@ jobs:
         with:
           terraform_version: 1.17.3
           terraform_wrapper: false
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
         with:
           aws-region: eu-west-3
           role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/portelune-ci-deploy
